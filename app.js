@@ -168,6 +168,8 @@ function pips(g) {
 function giftNode(id) {
   const g = gift(id);
   const b = el('button', 'gift ' + (g.open ? 'shown' : 'shut') + (g.open && isLocked(g) ? ' locked' : ''));
+  // Gifts the active player can't take are greyed out, but can still be looked at.
+  if (activePlayer(state.game) && blocked(state.game, id)) b.classList.add('off');
   b.type = 'button';
   b.dataset.gift = id;
   if (g.open) {
