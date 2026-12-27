@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>White elephant</title>
+<meta name="description" content="Run a white elephant gift swap on one shared screen, with every gift kept wrapped until it is opened.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="setup" hidden>
+  <header class="hero">
+    <div>
+      <h1>White elephant</h1>
+      <p>Add the emails without looking inside. Every gift goes straight into a wrapped box and stays hidden until someone opens it.</p>
+      <div class="row"><button class="big" id="start">Start the game</button><button class="quiet" id="sample">Try sample gifts</button></div>
+      <p id="ready" role="status"></p>
+    </div>
+    <div id="elephant"></div>
+  </header>
+  <div class="cols">
+    <section>
+      <h2>Gifts</h2>
+      <label id="drop"><input type="file" id="files" multiple><strong>Drop gift emails here</strong><span>Saved emails (.eml), sealed gift files or pictures. Nothing is previewed.</span></label>
+      <p id="busy" role="status"></p>
+      <ul id="gifts"></ul>
+    </section>
+    <section>
+      <h2>Players</h2>
+      <form id="add" class="row"><input id="name" aria-label="Player names" placeholder="Name, or several with commas" autocomplete="off"><button>Add</button></form>
+      <ul id="people"></ul>
+      <label class="opt"><input type="checkbox" id="shuffle"> Shuffle the turn order</label>
+      <label class="opt"><input type="checkbox" id="swap"> The first player gets one last swap at the end</label>
+    </section>
+  </div>
+  <section class="how">
+    <h2>Getting the gifts in without spoilers</h2>
+    <div class="cols">
+      <div><h3>Guests seal their own</h3><p>Send guests the wrapping page. It turns a picture into a scrambled file, which they email to you. Opening that email shows nothing.</p>
+        <div class="row"><button id="copy">Copy wrapping page link</button><a href="wrap.html">Open it</a></div></div>
+      <div><h3>Pictures already in your inbox</h3><p>In Gmail on a computer, tick the emails in the list without opening them. Choose More, then Forward as attachment, and send that to yourself. Download the attached .eml files from it and drop them above.</p></div>
+    </div>
+  </section>
+  <footer><p>Pictures and names stay in this browser and are not uploaded.</p><button class="quiet" id="clear">Clear everything</button></footer>
+</main>
+
+<main id="game" hidden>
+  <header id="turn">
+    <div id="who" role="status"></div>
+    <div class="row"><button id="undo">Undo</button><button id="skip">Skip turn</button><button class="quiet" id="end">End game</button></div>
+  </header>
+  <section id="shelf" aria-label="Wrapped gifts"></section>
+  <section id="board" aria-label="Players"></section>
+</main>
+
+<dialog id="look"><div id="stage"></div><h2 id="what"></h2><p id="note"></p><div class="row" id="acts"></div></dialog>
+<div id="toast" role="status"></div>
+<noscript>This page needs JavaScript.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wrap a gift</title>
+<meta name="description" content="Seal a picture of a white elephant gift so the host can't see it.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <h1>Wrap a gift</h1>
+  <p>Seal a picture of your gift so the host can't see it before the game.</p>
+  <form id="form">
+    <label>Your name<input id="from" required maxlength="60" autocomplete="name"></label>
+    <label>What it is (optional)<input id="title" maxlength="80" autocomplete="off"></label>
+    <label id="drop"><input type="file" id="file" accept="image/*"><strong>Choose a picture</strong><span>Or drop one here</span><img id="preview" alt="Your gift" hidden></label>
+    <button class="big">Wrap it</button>
+    <p id="msg" role="status"></p>
+  </form>
+  <section id="done" hidden>
+    <div id="boxed"></div>
+    <h2>Wrapped</h2>
+    <p>Email the sealed file to your host as an attachment. Leave the gift out of the subject line and message.</p>
+    <div class="row"><button class="big" id="share" hidden>Share the file</button><button class="big" id="save">Download the file</button><button class="quiet" id="again">Wrap another</button></div>
+  </section>
+  <footer><p>The picture is sealed in this browser and is not uploaded.</p></footer>
+</main>
+<script type="module" src="wrap.js"></script>
+</body>
+</html>
