@@ -35,4 +35,10 @@ python3 -m http.server
 npm test
 ```
 
+After changing a `.js` or `.css` file, update the version tags that keep browsers from mixing old and new cached files:
+
+```bash
+npm run stamp
+```
+
 GitHub Pages: **Settings > Pages > Deploy from a branch**, `main`, `/ (root)`.

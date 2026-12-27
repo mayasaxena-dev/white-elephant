@@ -1,1 +1,8 @@
-{"type":"module","private":true,"scripts":{"test":"node --test test/run.mjs"}}
+{
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/run.mjs",
+    "stamp": "node stamp.mjs"
+  }
+}

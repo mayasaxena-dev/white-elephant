@@ -6,7 +6,7 @@
 <title>Wrap a gift</title>
 <meta name="description" content="Seal a picture of a white elephant gift so the host can't see it.">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=200fd72c33">
 </head>
 <body>
 <main class="wrap">
@@ -27,6 +27,12 @@
   </section>
   <footer><p>The picture is sealed in this browser and is not uploaded.</p></footer>
 </main>
-<script type="module" src="wrap.js"></script>
+<script type="importmap">
+{ "imports": {
+  "./art.js": "./art.js?v=200fd72c33",
+  "./mail.js": "./mail.js?v=200fd72c33"
+} }
+</script>
+<script type="module" src="wrap.js?v=200fd72c33"></script>
 </body>
 </html>

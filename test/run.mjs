@@ -5,6 +5,9 @@ import { readEmail, seal, unseal, personName } from '../mail.js';
 
 import { layout, seats } from '../ring.js';
 
+import { readFileSync } from 'node:fs';
+import { stamped, PAGES } from '../stamp.mjs';
+
 const P = 'abcde'.split('').map(id => ({ id, name: id }));
 const G = [1, 2, 3, 4, 5].map(id => ({ id: 'g' + id }));
 const fresh = o => startGame(P, G, { shuffleOrder: false, ...o });
@@ -128,4 +131,8 @@ test('the circle fits without overlaps', () => {
     });
     L.inner.forEach((a, i) => L.inner.slice(i + 1).forEach(b => assert.ok(!hit(a, b, L.pic, L.picH), at + ' gifts')));
   }
+});
+
+test('version tags are current (run "npm run stamp")', () => {
+  for (const p of PAGES) assert.equal(readFileSync(new URL('../' + p, import.meta.url), 'utf8'), stamped(p));
 });
