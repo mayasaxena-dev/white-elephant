@@ -25,22 +25,6 @@ export function box(n) {
 <circle cx="60" cy="31" r="7" fill="${r}"/><circle cx="60" cy="31" r="7" fill="#3b1235" opacity=".1"/></g></svg>`;
 }
 
-export const ELEPHANT = `<svg class="elephant" viewBox="0 0 420 380" role="img" aria-label="A white elephant holding a wrapped gift in its trunk">
-<ellipse cx="200" cy="362" rx="165" ry="14" fill="#3b1235" opacity=".16"/>
-<path d="M88 250c0-70 50-110 112-110s112 40 112 110v98a12 12 0 0 1-12 12h-50a12 12 0 0 1-12-12v-34h-76v34a12 12 0 0 1-12 12h-50a12 12 0 0 1-12-12z" fill="#efe3ee"/>
-<path d="M88 344h74v4a12 12 0 0 1-12 12h-50a12 12 0 0 1-12-12zM238 344h74v4a12 12 0 0 1-12 12h-50a12 12 0 0 1-12-12z" fill="#dcc8da"/>
-<g class="ear l"><path d="M128 78C84 30 14 48 14 128c0 72 62 104 110 74z" fill="#fff"/><path d="M118 98C88 66 40 78 40 130c0 46 40 66 74 48z" fill="#ff8fb0"/></g>
-<g class="ear r"><path d="M272 78c44-48 114-30 114 50 0 72-62 104-110 74z" fill="#fff"/><path d="M282 98c30-32 78-20 78 32 0 46-40 66-74 48z" fill="#ff8fb0"/></g>
-<path d="M200 36c62 0 92 42 92 94s-38 92-92 92-92-40-92-92 30-94 92-94z" fill="#fff"/>
-<path d="M292 130c0 52-38 92-92 92-30 0-55-12-71-32 60 20 130-4 148-104 10 13 15 28 15 44z" fill="#efe3ee"/>
-<g class="trunk"><path d="M200 150c-6 60-4 112 42 122 46 9 72-14 76-44" fill="none" stroke="#dcc8da" stroke-width="50" stroke-linecap="round"/>
-<path d="M200 146c-6 60-4 112 42 122 46 9 72-14 76-44" fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round"/>
-<path d="M184 196l30-3M188 226l28-10M206 256l18-20M240 276l4-26" stroke="#dcc8da" stroke-width="4" stroke-linecap="round"/>
-<g transform="translate(268 112) scale(.86)">${box(0).replace(/<svg[^>]*>|<\/svg>|<ellipse[^>]*>/g, '')}</g></g>
-<g class="eyes" fill="#3b1235"><circle cx="160" cy="122" r="8"/><circle cx="240" cy="122" r="8"/></g>
-<circle cx="138" cy="150" r="13" fill="#ffb3c7"/><circle cx="262" cy="150" r="13" fill="#ffb3c7"/>
-<path d="M172 34c8-18 20-22 28-8 6-14 20-14 26 2" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg>`;
-
 const loadImage = src => new Promise((ok, no) => {
   const i = new Image();
   const t = setTimeout(() => no(new Error('timeout')), 10000);

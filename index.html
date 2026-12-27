@@ -17,7 +17,6 @@
       <div class="row"><button class="big" id="start">Start the game</button><button class="quiet" id="sample">Try sample gifts</button></div>
       <p id="ready" role="status"></p>
     </div>
-    <div id="elephant"></div>
   </header>
   <div class="cols">
     <section>
@@ -48,10 +47,10 @@
 <main id="game" hidden>
   <header id="turn">
     <div id="who" role="status"></div>
+    <p id="news" role="status"></p>
     <div class="row"><button id="undo">Undo</button><button id="skip">Skip turn</button><button class="quiet" id="end">End game</button></div>
   </header>
-  <section id="shelf" aria-label="Wrapped gifts"></section>
-  <section id="board" aria-label="Players"></section>
+  <section id="board" aria-label="Players and gifts"></section>
 </main>
 
 <dialog id="look"><div id="stage"></div><h2 id="what"></h2><p id="note"></p><div class="row" id="acts"></div></dialog>

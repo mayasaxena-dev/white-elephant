@@ -13,8 +13,11 @@ Sealed files are scrambled, not encrypted. They prevent accidental spoilers, not
 
 ## Rules
 
-- On a turn, a player opens a wrapped gift or steals an opened one. Drag the gift to the player, or select it and use the button.
+- Players sit in a circle in turn order, clockwise from the top. Each wrapped gift starts with the person who brought it. An opened gift moves to an inner circle, in front of the person holding it.
+- On a turn, a player opens a wrapped gift or steals an opened one. Drag a wrapped gift into the middle or an opened gift to the player, or select it and use the button.
 - The person stolen from goes next and can't take the same gift straight back.
+- A player can't open their own gift unless it is the last one wrapped.
+- Each open and steal is announced by name: "Ana opened Ben's gift", "Cleo stole a gift from Ana".
 - A gift locks after three steals.
 - Optionally, the first player gets one last swap at the end.
 

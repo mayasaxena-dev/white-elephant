@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { startGame, take, skip, undo, blocked, activePlayer, isLocked } from '../game.js';
 import { readEmail, seal, unseal, personName } from '../mail.js';
 
+import { layout, seats } from '../ring.js';
+
 const P = 'abcde'.split('').map(id => ({ id, name: id }));
 const G = [1, 2, 3, 4, 5].map(id => ({ id: 'g' + id }));
 const fresh = o => startGame(P, G, { shuffleOrder: false, ...o });
@@ -49,9 +51,23 @@ test('skip and undo', () => {
   assert.deepEqual(skip(s).queue, ['b', 'c', 'd', 'e', 'a']);
   assert.deepEqual(undo(take(s, 'g1')), s);
 });
+test('events name the people involved, and undo restores them', () => {
+  const opened = take(startGame(P, P.map(p => ({ id: 'g' + p.id, giver: p.id })), { shuffleOrder: false }), 'gb');
+  assert.deepEqual(opened.gifts.map(g => g.id), ['ga', 'gb', 'gc', 'gd', 'ge']);
+  assert.deepEqual(opened.last, { type: 'open', who: 'a', gift: 'gb' });
+  const stolen = take(opened, 'gb');
+  assert.deepEqual(stolen.last, { type: 'steal', who: 'b', gift: 'gb', from: 'a' });
+  assert.deepEqual(undo(stolen).last, opened.last);
+});
+test('own gift can be opened only when it is the last one wrapped', () => {
+  let s = startGame(P.slice(0, 2), [{ id: 'ga', giver: 'a' }, { id: 'gb', giver: 'b' }], { shuffleOrder: false });
+  assert.equal(blocked(s, 'ga'), 'own-wrapped');
+  s = take(take(s, 'gb'), 'gb');
+  assert.equal(blocked(s, 'ga'), null);
+});
 test('random full games always end with one gift each', () => {
   for (let n = 0; n < 300; n++) {
-    let s = startGame(P, [...G, { id: 'g6' }]), moves = 0;
+    let s = startGame(P, [...P.map(p => ({ id: 'g' + p.id, giver: p.id })), { id: 'g6' }]), moves = 0;
     while (s.phase !== 'done') {
       const ok = s.gifts.filter(g => !blocked(s, g.id));
       assert.ok(ok.length && moves++ < 100);
@@ -99,4 +115,17 @@ test('sealed gifts round-trip, alone and attached', () => {
 test('names', () => {
   assert.equal(personName('"Rao, Priya" <p@x.com>'), 'Priya Rao');
   assert.equal(personName('sam.lee42@x.com'), 'Sam Lee');
+});
+
+test('the circle fits without overlaps', () => {
+  const hit = (a, b, w, h) => Math.abs(a[0] - b[0]) < w && Math.abs(a[1] - b[1]) < h;
+  for (const [w, h] of [[680, 680], [358, 620], [900, 900]]) for (let n = 2; n <= (w < 400 ? 12 : 20); n++) for (const m of [n, n + 2]) {
+    const L = layout(w, h, m, seats(n, m)), at = `${w}x${h} ${n}/${m}`;
+    L.outer.forEach((a, i) => {
+      assert.ok(Math.abs(a[0]) + L.seatW / 2 <= w / 2 + 1 && Math.abs(a[1]) + L.seatH / 2 <= h / 2 + 1, at);
+      L.outer.slice(i + 1).forEach(b => assert.ok(!hit(a, b, L.seatW, L.seatH), at + ' seats'));
+      L.inner.forEach(b => assert.ok(!hit(a, b, (L.seatW + L.pic) / 2, (L.seatH + L.picH) / 2), at + ' seat and gift'));
+    });
+    L.inner.forEach((a, i) => L.inner.slice(i + 1).forEach(b => assert.ok(!hit(a, b, L.pic, L.picH), at + ' gifts')));
+  }
 });

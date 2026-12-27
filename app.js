@@ -1,6 +1,7 @@
 import { startGame, take, skip, undo, blocked, activePlayer, isLocked, MAX_STEALS } from './game.js';
 import { readEmail, unseal, toBinary, SEAL } from './mail.js';
-import { DEFS, ELEPHANT, box, shrink, largestLinked, confetti, calm } from './art.js';
+import { layout, seats } from './ring.js';
+import { DEFS, box, shrink, largestLinked, confetti, calm } from './art.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls = '', text) => { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -136,9 +137,11 @@ function renderSetup() {
   $('shuffle').checked = state.shuffle;
   $('swap').checked = state.swap;
   const n = state.people.length, m = state.gifts.length;
-  $('start').disabled = n < 2 || m < n;
+  const unnamed = state.gifts.filter(g => !g.from).length;
+  $('start').disabled = n < 2 || m < n || unnamed > 0;
   $('ready').textContent = !n && !m ? '' : n < 2 ? 'Add at least two players.' :
     m < n ? `${n} players and ${m} ${m === 1 ? 'gift' : 'gifts'}. ${n - m} more needed.` :
+    unnamed ? `Add who ${unnamed === 1 ? 'one gift is' : `${unnamed} gifts are`} from.` :
     m > n ? `${n} players and ${m} gifts. ${m - n} will be left over.` : `${n} players and ${m} gifts. Ready to play.`;
 }
 
@@ -148,6 +151,7 @@ const gift = id => ({ ...state.gifts.find(g => g.id === id), ...state.game.gifts
 const WHY = {
   locked: 'That gift is locked. It has been stolen three times.',
   'just-stolen': 'That gift was just stolen from this player, so it can’t be taken straight back.',
+  'own-wrapped': 'That’s this player’s own gift. Open someone else’s, or steal one.',
   own: 'That gift already belongs to this player.',
   'swap-only': 'The last swap is for opened gifts only.',
   over: 'The game is over.',
@@ -156,9 +160,9 @@ const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 9V6a4 4 0 
 
 function pips(g) {
   const d = el('span', 'pips');
-  if (isLocked(g)) { d.innerHTML = LOCK; d.append('Locked'); return d; }
+  if (isLocked(g)) { d.innerHTML = LOCK; d.title = 'Locked'; return d; }
   for (let i = 0; i < MAX_STEALS; i++) d.append(el('i', i < g.steals ? 'f' : ''));
-  d.append(g.steals ? `Stolen ${g.steals}×` : 'Not stolen');
+  d.title = `Stolen ${g.steals} of ${MAX_STEALS} times`;
   return d;
 }
 function giftNode(id) {
@@ -171,46 +175,87 @@ function giftNode(id) {
     b.append(i, pips(g));
   } else {
     b.innerHTML = box(g.num - 1);
-    b.append(el('span', 'num', g.num));
-    b.setAttribute('aria-label', `Wrapped gift ${g.num}`);
+    if (!giver(g)) b.append(el('span', 'num', g.num));
+    b.setAttribute('aria-label', `Wrapped gift ${g.num}${g.from ? ` from ${g.from}` : ''}`);
   }
   b.onpointerdown = e => grab(e, b, g);
   b.onclick = () => { if (!b.dataset.dragged) look(id); };
   return b;
 }
 
-function renderGame({ moved } = {}) {
+// First name only on the circle, unless two players share it.
+function shortName(p) {
+  const first = p.name.split(/\s+/)[0];
+  return state.people.some(o => o !== p && same(o.name.split(/\s+/)[0], first)) ? p.name : first;
+}
+// The player who brought a gift, if they are playing.
+const giver = g => findPerson(g.from);
+function opened(who, g) {
+  return same(g.from, who.name) ? `${who.name} opened their own gift` : `${who.name} opened ${g.from ? g.from + '’s' : 'a'} gift`;
+}
+function news() {
+  const e = state.game.last;
+  if (!e) return '';
+  const who = person(e.who), g = gift(e.gift);
+  if (e.type === 'open') return opened(who, g) + '.';
+  const locked = isLocked(g) ? ' It’s now locked.' : '';
+  return e.type === 'swap' ? `${who.name} swapped gifts with ${person(e.from).name}.` : `${who.name} stole a gift from ${person(e.from).name}.${locked}`;
+}
+
+function renderGame({ moved, from } = {}) {
   const s = state.game, who = person(activePlayer(s));
-  const before = moved && document.querySelector(`[data-gift="${moved}"]`)?.getBoundingClientRect();
+  const before = from || moved && document.querySelector(`[data-gift="${moved}"]`)?.getBoundingClientRect();
   $('who').replaceChildren();
   const words = el('div');
   if (who) {
     $('who').append(dot(who));
     const shelf = s.gifts.some(g => !g.open), steal = s.gifts.some(g => g.open && !blocked(s, g.id));
     words.append(el('strong', '', s.phase === 'swap' ? `${who.name}’s last swap` : `${who.name}’s turn`),
-      s.phase === 'swap' ? 'Drag any unlocked gift here to swap, or keep the current one.' :
-      !steal ? 'Drag a wrapped gift here to open it.' : shelf ? 'Drag a wrapped gift here to open it, or an opened one to steal it.' : 'Drag an opened gift here to steal it.');
+      s.phase === 'swap' ? 'Drag a gift here to swap, or keep the current one.' :
+      !steal ? 'Drag a box to the middle to open it.' : shelf ? 'Drag a box to the middle, or steal an opened gift.' : 'Drag an opened gift to the yellow spot to steal it.');
   } else words.append(el('strong', '', 'All done!'), 'Everyone keeps the gift they’re holding.');
   $('who').append(words);
+  $('news').textContent = news();
   $('undo').disabled = !s.history.length;
   $('skip').hidden = s.phase === 'done';
   $('skip').textContent = s.phase === 'swap' ? 'Keep gift' : 'Skip turn';
   $('skip').disabled = s.phase === 'play' && s.queue.length < 2;
   $('end').textContent = s.phase === 'done' ? 'Back to setup' : 'End game';
 
-  $('shelf').replaceChildren(...s.gifts.filter(g => !g.open).map(g => giftNode(g.id)));
-  $('board').replaceChildren(...s.order.map(id => {
-    const p = person(id), g = s.gifts.find(x => x.owner === id);
-    const c = el('article', 'person' + (p === who ? ' on' : '') + (g ? ' has' : ''));
-    c.dataset.person = id;
-    const h = el('header');
-    h.append(dot(p), el('span', '', p.name));
-    const slot = el('div', 'slot');
-    if (g) slot.append(giftNode(g.id));
-    else slot.textContent = p === who ? 'Drop a gift here' : s.queue.includes(id) ? `Turn ${s.queue.indexOf(id) + 1}` : '';
-    c.append(h, slot);
+  // Outer circle: everyone's seat, each with the wrapped gift that person brought. Inner circle: opened gifts, each in front of its holder.
+  // Second gifts, and gifts from people not playing, get places of their own.
+  const own = new Map(), extra = [];
+  for (const g of s.gifts) {
+    const p = giver(gift(g.id));
+    if (p && s.order.includes(p.id) && !own.has(p.id)) own.set(p.id, g);
+    else extra.push(g);
+  }
+  const slots = s.order.length + extra.length, places = seats(s.order.length, slots);
+  const hub = el('div');
+  hub.id = 'hub';
+  const outer = Array.from({ length: slots }, (_, i) => {
+    const p = person(s.order[places.indexOf(i)]), g = p ? own.get(p.id) : extra.shift();
+    const c = el('div', 'seat' + (p && p === who ? ' on' : ''));
+    if (g && !g.open) c.append(giftNode(g.id));
+    if (p) {
+      c.dataset.person = p.id;
+      const tag = el('div', 'tag');
+      tag.title = p.name;
+      tag.append(el('span', '', shortName(p)));
+      c.append(tag);
+      if (s.phase === 'play' && s.queue[1] === p.id) c.append(el('span', 'next', 'Next'));
+    }
     return c;
-  }));
+  });
+  const inner = s.order.map(id => {
+    const g = s.gifts.find(x => x.owner === id), c = el('div', 'inner');
+    c.dataset.person = id;
+    if (g) c.append(giftNode(g.id));
+    else if (id === who?.id) { c.classList.add('open'); c.textContent = 'Drop here'; }
+    return c;
+  });
+  $('board').replaceChildren(hub, ...outer, ...inner);
+  arrange();
 
   const now = moved && document.querySelector(`[data-gift="${moved}"]`);
   if (now) now.classList.add('new');
@@ -225,6 +270,26 @@ function renderGame({ moved } = {}) {
   }
 }
 
+// Sizes and places the circle to fit the window. Narrow screens get an oval.
+function arrange() {
+  if (!state.game || $('game').hidden) return;
+  const b = $('board'), W = b.clientWidth, room = innerHeight - $('turn').offsetHeight - 28;
+  const w = W < 600 ? W : Math.min(W, Math.max(room, 560));
+  const h = W < 600 ? Math.min(Math.max(room, W), W * 1.8) : w;
+  const outer = [...b.querySelectorAll('.seat')], inner = [...b.querySelectorAll('.inner')];
+  const L = layout(w, h, outer.length, seats(inner.length, outer.length));
+  b.style.height = h + 'px';
+  const put = (n, [x, y], nw, nh) => Object.assign(n.style, {
+    left: W / 2 + x - nw / 2 + 'px', top: h / 2 + y - nh / 2 + 'px', width: nw + 'px', height: nh + 'px',
+  });
+  b.style.setProperty('--box', L.box + 'px');
+  outer.forEach((n, i) => put(n, L.outer[i], L.seatW, L.seatH));
+  inner.forEach((n, i) => put(n, L.inner[i], L.pic, L.picH));
+  const reach = Math.max(L.pic, L.picH) + 20;
+  put($('hub'), [0, 0], (w - L.seatW) * L.k + reach, (h - L.seatH) * L.k + reach);
+}
+addEventListener('resize', arrange);
+
 function move(id) {
   const why = blocked(state.game, id);
   if (why) return void toast(WHY[why]);
@@ -233,10 +298,10 @@ function move(id) {
   save();
   if (!was.open) return void reveal(id);
   renderGame({ moved: id });
-  if (isLocked(gift(id))) toast('Third steal. That gift is now locked.');
   if (state.game.phase === 'done') confetti($('who'));
 }
 
+let flying = null; // gift that travels from the reveal to the inner circle
 async function reveal(id) {
   const g = gift(id), stage = $('stage');
   $('what').textContent = $('note').textContent = '';
@@ -252,8 +317,9 @@ async function reveal(id) {
   stage.replaceChildren(i);
   confetti(stage);
   $('what').textContent = g.title;
-  $('note').textContent = `${person(g.owner).name} opened gift ${g.num}.`;
+  $('note').textContent = opened(person(g.owner), g) + '.';
   const next = button('Continue', 'big', () => $('look').close());
+  flying = id;
   $('acts').replaceChildren(next);
   next.focus();
 }
@@ -264,7 +330,7 @@ function look(id) {
   if (g.open) $('stage').replaceChildren(Object.assign(new Image(), { src: g.img, alt: g.title || `Gift ${g.num}` }));
   else $('stage').innerHTML = box(g.num - 1);
   $('what').textContent = g.open ? g.title || `Gift ${g.num}` : `Gift ${g.num}`;
-  $('note').textContent = g.open ? `${person(g.owner).name} has it. ${isLocked(g) ? 'Locked after three steals.' : `Stolen ${g.steals} of ${MAX_STEALS} times.`}` : why ? WHY[why] : '';
+  $('note').textContent = g.open ? `${g.from ? `From ${g.from}, now with` : 'Now with'} ${person(g.owner).name}. ${isLocked(g) ? 'Locked after three steals.' : `Stolen ${g.steals} of ${MAX_STEALS} times.`}` : why ? WHY[why] : g.from ? `From ${g.from}` : '';
   $('acts').replaceChildren();
   if (!why) $('acts').append(button(!g.open ? `Open for ${who.name}` : s.phase === 'swap' ? `Swap to ${who.name}` : `Steal for ${who.name}`, 'big', () => {
     if (g.open) $('look').close();
@@ -276,7 +342,9 @@ function look(id) {
 $('look').onclose = () => {
   $('stage').replaceChildren();
   if (!state.game) return;
-  renderGame();
+  const from = flying && { x: innerWidth / 2 - 60, y: innerHeight / 2 - 60 };
+  renderGame({ moved: flying, from });
+  flying = null;
   if (state.game.phase === 'done') confetti($('who'));
 };
 $('look').onclick = e => { if (e.target === $('look') && $('acts').children.length) $('look').close(); };
@@ -289,8 +357,10 @@ function grab(e, node, g) {
   const r = node.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
   let ghost = null, spot = null;
   const over = ev => {
-    const t = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.person, #turn');
-    return t && (t.id === 'turn' ? (activePlayer(state.game) ? t : null) : t);
+    const t = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-person], #turn, #hub');
+    // The middle of the circle takes wrapped gifts only; opened gifts already sit there.
+    if (!t || t.contains(node) || (t.id === 'hub' && g.open)) return null;
+    return t.id && !activePlayer(state.game) ? null : t;
   };
   const onMove = ev => {
     if (!ev.isPrimary) return;
@@ -319,7 +389,7 @@ function grab(e, node, g) {
     spot?.classList.remove('target');
     setTimeout(() => delete node.dataset.dragged, 50);
     const who = activePlayer(state.game);
-    const hit = ev.type === 'pointerup' && spot && (spot.id === 'turn' ? who : spot.dataset.person);
+    const hit = ev.type === 'pointerup' && spot && (spot.id ? who : spot.dataset.person);
     if (hit && hit === who && !blocked(state.game, g.id)) {
       ghost.remove();
       node.classList.remove('dragging');
@@ -379,7 +449,7 @@ addEventListener('paste', e => { if (!state.game && e.clipboardData.files.length
 $('shuffle').onchange = e => { state.shuffle = e.target.checked; save(); };
 $('swap').onchange = e => { state.swap = e.target.checked; save(); };
 $('sample').onclick = addSamples;
-$('start').onclick = () => { state.game = startGame(state.people, state.gifts, { shuffleOrder: state.shuffle, finalSwap: state.swap }); save(); show(); };
+$('start').onclick = () => { state.game = startGame(state.people, state.gifts.map(g => ({ id: g.id, giver: giver(g)?.id ?? null })), { shuffleOrder: state.shuffle, finalSwap: state.swap }); save(); show(); };
 $('undo').onclick = () => { state.game = undo(state.game); save(); renderGame(); };
 $('skip').onclick = () => { state.game = skip(state.game); save(); renderGame(); if (state.game.phase === 'done') confetti($('who')); };
 $('end').onclick = () => {
@@ -401,6 +471,5 @@ $('copy').onclick = async () => {
 };
 
 document.body.insertAdjacentHTML('afterbegin', DEFS);
-$('elephant').innerHTML = ELEPHANT;
 try { state = (await load()) || state; } catch { /* Private browsing can block storage; the game still runs. */ }
 show();

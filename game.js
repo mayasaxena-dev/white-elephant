@@ -12,7 +12,7 @@ export function shuffle(list, rand = Math.random) {
   return a;
 }
 
-// players: [{id, name}]  gifts: [{id, img, title, from}]
+// players: [{id}]  gifts: [{id, giver}], where giver is a player id, or null for someone not playing
 export function startGame(players, gifts, { shuffleOrder = true, finalSwap = true } = {}, rand) {
   const order = (shuffleOrder ? shuffle(players, rand) : players).map(p => p.id);
   return {
@@ -20,8 +20,10 @@ export function startGame(players, gifts, { shuffleOrder = true, finalSwap = tru
     order,
     queue: [...order],
     finalSwap,
+    last: null, // latest event: {type: 'open' | 'steal' | 'swap', who, gift, from}
     noTake: null, // gift that was just stolen from the active player
-    gifts: shuffle(gifts, rand).map((g, i) => ({ id: g.id, num: i + 1, open: false, owner: null, steals: 0 })),
+    // Numbered clockwise from the first player's own gift.
+    gifts: order.flatMap(id => gifts.filter(g => g.giver === id)).concat(gifts.filter(g => !order.includes(g.giver))).map((g, i) => ({ id: g.id, giver: g.giver ?? null, num: i + 1, open: false, owner: null, steals: 0 })),
     history: [],
   };
 }
@@ -39,7 +41,11 @@ export function blocked(s, giftId) {
   const g = s.gifts.find(x => x.id === giftId);
   const who = activePlayer(s);
   if (!g || !who) return 'over';
-  if (!g.open) return s.phase === 'swap' ? 'swap-only' : null;
+  if (!g.open) {
+    if (s.phase === 'swap') return 'swap-only';
+    // Opening one's own gift is allowed only when no other wrapped gift is left.
+    return g.giver === who && s.gifts.some(x => !x.open && x.giver !== who) ? 'own-wrapped' : null;
+  }
   if (g.owner === who) return 'own';
   if (isLocked(g)) return 'locked';
   if (s.noTake === g.id) return 'just-stolen';
@@ -71,11 +77,13 @@ export function take(state, giftId) {
     g.open = true;
     g.owner = who;
     s.queue.shift();
+    s.last = { type: 'open', who, gift: g.id };
     s.noTake = null;
     return settle(s);
   }
   const victim = g.owner;
   g.steals++;
+  s.last = { type: s.phase === 'swap' ? 'swap' : 'steal', who, gift: g.id, from: victim };
   if (s.phase === 'swap') {
     held(s, who).owner = victim;
     g.owner = who;
